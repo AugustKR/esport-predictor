@@ -62,6 +62,26 @@ app = Flask(__name__, static_folder=BASE_DIR, static_url_path="")
 with open(MODEL_PATH) as f:
     MODEL = json.load(f)
 
+# The dataset only contains players aged 16-40 who drank 0-4 energy drinks.
+# The Personal Zone sliders are allowed to go further than that (10-46 and
+# 0-6) purely for fun/"what if" exploration, but outside these bounds we
+# have ZERO real data, so instead of inventing a fake-precise heart rate
+# number, we show a playful comment and skip the prediction entirely. This
+# is the same "don't claim more than the data supports" principle as the
+# uncertainty ranges on the Population Explorer tab, just handled as an
+# all-or-nothing cutoff instead of a ± range, since we have no model at all
+# to fall back on out here.
+DATA_AGE_MIN, DATA_AGE_MAX = 16, 40
+DATA_DRINKS_MAX = 4
+PLAYFUL_DRINKS_MAX = 6  # the slider's actual max; 5-6 is "no data" territory too
+
+# The single most extreme combination the sliders allow: the oldest age the
+# dataset still covers (40) combined with the slider's maximum energy
+# drinks (6). This gets its own, more alarming comment instead of the
+# regular "too many drinks" one.
+AMBULANCE_AGE_THRESHOLD = 40
+AMBULANCE_DRINKS_THRESHOLD = 6
+
 
 def predict_target(target_name, genre, **feature_values):
     """Plug a player's numbers into one of our regression formulas and
@@ -171,6 +191,42 @@ def drinks_to_reach_threshold(age, genre, threshold):
     return None  # not reached within the observed 0-4 drink range
 
 
+def out_of_range_comment(age, energy_drinks):
+    """If the slider values fall outside what the dataset actually covers
+    (ages 16-40, 0-4 energy drinks), we have no real basis for a
+    prediction - fitting or extrapolating a straight-line formula far
+    beyond the data it was trained on is a well-known way to get
+    confidently wrong answers. Instead of pretending otherwise, we return
+    a short, clearly-a-joke comment and a "reason" the frontend can use to
+    pick a matching emoji. Returns None if the inputs are actually within
+    the dataset's range (meaning: use the real prediction instead).
+    """
+    # Check this most-extreme combination FIRST, so it overrides the
+    # regular "too old" / "too many drinks" messages below for exactly
+    # this case (e.g. age=40 with the slider's max of 6 drinks).
+    if age >= AMBULANCE_AGE_THRESHOLD and energy_drinks >= AMBULANCE_DRINKS_THRESHOLD:
+        return "ambulance", "Somebody call an ambulance."
+
+    if age < DATA_AGE_MIN:
+        if energy_drinks > 0:
+            return "too_young", "Somebody needs to call your parents."
+        return "too_young", ("This dataset only includes players aged "
+                              f"{DATA_AGE_MIN}-{DATA_AGE_MAX}, so there's no real data for someone "
+                              "your age. Good call skipping the energy drinks, though!")
+
+    if age > DATA_AGE_MAX:
+        comment = "At this age, you should watch out for your heart."
+        if energy_drinks >= 3:
+            comment += " Maybe ease up on the energy drinks too."
+        return "too_old", comment
+
+    if energy_drinks > DATA_DRINKS_MAX:
+        return "too_many_drinks", ("We don't have data on anyone who drank this many energy drinks "
+                                    "in one session. That's a lot of caffeine, maybe grab a water?")
+
+    return None  # inputs are within the dataset's range, use the real model
+
+
 @app.route("/")
 def index():
     """When someone opens the website's homepage, just send them the
@@ -185,6 +241,15 @@ def model_info():
     this on page load just to show "Model trained on 250,000 rows" - it's
     not strictly needed for predictions, just a nice bit of transparency."""
     return jsonify(MODEL)
+
+
+@app.route("/api/key-findings")
+def key_findings():
+    """Hand back just the 'key_findings' section of model.json (the
+    headline correlations and genre win rates computed in analysis.py).
+    Used by the Key Findings tab so it doesn't have to dig through the
+    whole model.json structure to find these numbers."""
+    return jsonify(MODEL.get("key_findings", {}))
 
 
 @app.route("/api/predict")
@@ -269,6 +334,19 @@ def personal_zone():
     if genre not in MODEL["genres"]:
         return jsonify({"error": f"Unknown genre: {genre}"}), 400
 
+    # 0. If these inputs are outside what the dataset actually covers
+    #    (younger than 16, older than 40, or more than 4 energy drinks),
+    #    don't make up a number - send back a playful comment instead and
+    #    stop here. See out_of_range_comment() above for why.
+    out_of_range = out_of_range_comment(age, energy_drinks)
+    if out_of_range is not None:
+        reason, comment = out_of_range
+        return jsonify({
+            "out_of_range": True,
+            "reason": reason,
+            "comment": comment,
+        })
+
     # 1. Which age group's percentile table do we compare this person to?
     bucket = find_age_bucket(age)
 
@@ -287,6 +365,7 @@ def personal_zone():
     risk_drinks = drinks_to_reach_threshold(age, genre, bucket["p95"])
 
     return jsonify({
+        "out_of_range": False,
         "heart_rate_bpm": round(hr_value, 1),
         "zone_key": zone_key,
         "zone_label": zone_label,

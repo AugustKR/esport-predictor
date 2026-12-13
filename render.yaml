@@ -1,0 +1,10 @@
+# Render deployment settings (read automatically by Render's "Blueprint" option).
+# Render installs the packages, then starts the Flask app with gunicorn,
+# a production web server (app.run() in app.py is only for local testing).
+services:
+  - type: web
+    name: esport-predictor
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT

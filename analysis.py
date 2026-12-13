@@ -304,7 +304,50 @@ def main():
               f"p50={row['p50']} p75={row['p75']} p90={row['p90']} p95={row['p95']}")
     print()
 
-    # Step 5: write everything to model.json so app.py can load it instantly
+    # --- Key Findings: headline correlations for the "Key Findings" tab ---
+    # Step 5: correlation is a number from -1 to +1 that says how strongly
+    # two columns move together: close to +1 means "when one goes up, the
+    # other goes up too", close to -1 means "when one goes up, the other
+    # goes down", and close to 0 means "no real relationship". This is a
+    # simpler, rougher measure than R² (it only looks at ONE input at a
+    # time, instead of a whole formula), but it's exactly what we used
+    # earlier to decide things like "drop Sleep_Hours from Heart_Rate_BPM".
+    # We save the headline numbers here so the website can show them
+    # instead of us just asserting them in the report.
+    df["Win"] = (df["Match_Outcome"] == "Win").astype(int)
+
+    correlations = {
+        "Sleep_Hours_vs_Reaction_Time_ms": df["Sleep_Hours"].corr(df["Reaction_Time_ms"]),
+        "Age_vs_Reaction_Time_ms": df["Age"].corr(df["Reaction_Time_ms"]),
+        "Energy_Drinks_vs_APM": df["Energy_Drinks"].corr(df["APM"]),
+        "Energy_Drinks_vs_Heart_Rate_BPM": df["Energy_Drinks"].corr(df["Heart_Rate_BPM"]),
+        "Sleep_Hours_vs_Heart_Rate_BPM": df["Sleep_Hours"].corr(df["Heart_Rate_BPM"]),
+        "Energy_Drinks_vs_Win": df["Energy_Drinks"].corr(df["Win"]),
+        "Age_vs_Win": df["Age"].corr(df["Win"]),
+        "Sleep_Hours_vs_Win": df["Sleep_Hours"].corr(df["Win"]),
+    }
+    correlations = {k: round(float(v), 4) for k, v in correlations.items()}
+
+    # Average win rate for each genre, to show that genre barely moves the
+    # needle on Win/Loss either (players are matched to keep this near 50%).
+    genre_win_rates = {
+        genre: round(float(df.loc[df["Game_Genre"] == genre, "Win"].mean()), 4)
+        for genre in GENRES
+    }
+
+    model["key_findings"] = {
+        "correlations": correlations,
+        "genre_win_rates": genre_win_rates,
+        "overall_win_rate": round(float(df["Win"].mean()), 4),
+    }
+
+    print("--- Key Findings: headline correlations ---")
+    for name, value in correlations.items():
+        print(f"  {name}: {value}")
+    print("  Win rate by genre:", genre_win_rates)
+    print()
+
+    # Step 6: write everything to model.json so app.py can load it instantly
     # instead of re-reading the 250,000-row CSV and re-fitting every model
     # each time someone opens the website or moves a slider.
     with open(MODEL_OUT, "w") as f:

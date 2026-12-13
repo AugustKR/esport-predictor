@@ -124,5 +124,24 @@
       "p90": 95.0,
       "p95": 99.0
     }
-  ]
+  ],
+  "key_findings": {
+    "correlations": {
+      "Sleep_Hours_vs_Reaction_Time_ms": -0.3881,
+      "Age_vs_Reaction_Time_ms": 0.298,
+      "Energy_Drinks_vs_APM": 0.1376,
+      "Energy_Drinks_vs_Heart_Rate_BPM": 0.4726,
+      "Sleep_Hours_vs_Heart_Rate_BPM": -0.0004,
+      "Energy_Drinks_vs_Win": 0.0091,
+      "Age_vs_Win": -0.0164,
+      "Sleep_Hours_vs_Win": 0.0183
+    },
+    "genre_win_rates": {
+      "Battle Royale": 0.4561,
+      "FPS": 0.4646,
+      "Fighting": 0.5063,
+      "MOBA": 0.4974
+    },
+    "overall_win_rate": 0.4806
+  }
 }

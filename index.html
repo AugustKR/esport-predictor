@@ -161,6 +161,16 @@
     background: var(--accent);
     opacity: 0.45;
   }
+  /* "No data" segments (ages 10-15 and 41-46, outside the dataset) get a
+     striped pattern so they look different even when not selected, and
+     turn amber instead of cyan when selected, as a visual "here be dragons". */
+  .age-bucket-bg .bucket-seg.no-data {
+    background: repeating-linear-gradient(45deg, #2c3650, #2c3650 4px, #232c42 4px, #232c42 8px);
+  }
+  .age-bucket-bg .bucket-seg.no-data.active {
+    background: var(--accent2);
+    opacity: 0.55;
+  }
   .age-bucket-labels {
     display: flex;
     gap: 2px;
@@ -173,6 +183,8 @@
     color: var(--muted);
   }
   .age-bucket-labels span.active { color: var(--accent); font-weight: 600; }
+  .age-bucket-labels span.no-data { font-style: italic; }
+  .age-bucket-labels span.no-data.active { color: var(--accent2); }
 
   /* Generic tick labels under a discrete-step slider (e.g. 0-4 energy drinks) */
   .tick-labels {
@@ -189,6 +201,66 @@
   .tick-labels span:first-child { text-align: left; }
   .tick-labels span:last-child { text-align: right; }
   .tick-labels span.active { color: var(--accent); font-weight: 700; }
+  .tick-labels span.no-data { font-style: italic; opacity: 0.7; }
+  .tick-labels span.no-data.active { color: var(--accent2); opacity: 1; }
+
+  /* Personal Zone: playful "out of range" box, shown instead of a fake
+     heart-rate prediction when the sliders go beyond what the dataset
+     actually covers (age outside 16-40, or more than 4 energy drinks). */
+  .out-of-range-box { display: none; }
+  .out-of-range-box .ooro-emoji { font-size: 3rem; line-height: 1; margin-bottom: 10px; }
+  .out-of-range-box .ooro-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--accent2);
+  }
+  .out-of-range-box .ooro-note {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Key Findings tab */
+  .finding-card {
+    background: #11182a;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .finding-card .finding-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .finding-card .finding-stat {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .finding-card .finding-desc {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .findings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 760px) { .findings-grid { grid-template-columns: 1fr; } }
+  .corr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+  .corr-table th, .corr-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #2c3650;
+  }
+  .corr-table th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
 
   .result-card {
     text-align: center;
@@ -281,6 +353,36 @@
 
   footer { margin-top: 28px; color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
   .status { font-size: 0.8rem; color: var(--muted); }
+
+  /* Network Analysis tab */
+  .net-switch { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .net-switch button {
+    background: #222b40; color: var(--muted); border: 1px solid #2c3650;
+    border-radius: 999px; padding: 8px 16px; font-size: 0.88rem; cursor: pointer;
+  }
+  .net-switch button.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .net-layout { display: grid; grid-template-columns: 1fr 260px; gap: 16px; }
+  @media (max-width: 760px) { .net-layout { grid-template-columns: 1fr; } }
+  .net-stage { position: relative; background: #121828; border: 1px solid #2c3650; border-radius: 12px; overflow: hidden; }
+  #netCanvas { display: block; width: 100%; height: 560px; cursor: grab; }
+  #netCanvas.dragging { cursor: grabbing; }
+  .net-tooltip {
+    position: absolute; pointer-events: none; display: none;
+    background: rgba(15, 20, 32, 0.95); border: 1px solid #2c3650; border-radius: 8px;
+    padding: 8px 10px; font-size: 0.78rem; line-height: 1.5; color: var(--text); max-width: 240px;
+  }
+  .net-empty {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    text-align: center; padding: 40px; color: var(--muted); font-size: 0.95rem; line-height: 1.6;
+  }
+  .net-hint { position: absolute; left: 12px; bottom: 10px; font-size: 0.72rem; color: var(--muted); }
+  .net-info h4 { margin: 0 0 6px; font-size: 1rem; }
+  .net-info p { color: var(--muted); font-size: 0.85rem; line-height: 1.55; margin: 0 0 10px; }
+  .net-bar { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; margin: 5px 0; }
+  .net-bar .lbl { width: 110px; flex: none; color: var(--text); }
+  .net-bar .track { flex: 1; height: 8px; background: #222b40; border-radius: 4px; overflow: hidden; }
+  .net-bar .fill { height: 100%; border-radius: 4px; }
+  .net-bar .pct { width: 42px; text-align: right; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -291,6 +393,8 @@
   <div class="tabs">
     <button class="tab-btn active" data-tab="personal">Personal Zone</button>
     <button class="tab-btn" data-tab="population">Population Explorer</button>
+    <button class="tab-btn" data-tab="findings">Key Findings</button>
+    <button class="tab-btn" data-tab="network">Network Analysis</button>
   </div>
 
   <!-- ================= PERSONAL ZONE TAB ================= -->
@@ -301,15 +405,16 @@
           <label>Your age <span class="val" id="pAgeVal">24</span> years</label>
           <div class="age-slider-wrap">
             <div class="age-bucket-bg" id="ageBucketBg"></div>
-            <input type="range" id="pAge" min="16" max="40" value="24" step="1">
+            <input type="range" id="pAge" min="10" max="46" value="24" step="1">
           </div>
           <div class="age-bucket-labels" id="ageBucketLabels"></div>
         </div>
         <div class="control">
           <label>Energy drinks consumed <span class="val" id="pEnergyVal">0</span></label>
-          <input type="range" id="pEnergy" min="0" max="4" value="0" step="1">
+          <input type="range" id="pEnergy" min="0" max="6" value="0" step="1">
           <div class="tick-labels" id="pEnergyTicks">
             <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span>
+            <span class="no-data">5</span><span class="no-data">6</span>
           </div>
         </div>
         <div class="control">
@@ -326,16 +431,24 @@
 
       <div class="panel">
         <div class="result-card">
-          <div class="label">Estimated heart rate</div>
-          <div class="value" id="hrValue" style="color: var(--accent);">--</div>
-          <div class="range">beats per minute</div>
-          <div class="zone-badge" id="zoneBadge">--</div>
+          <div id="personalZoneNormal">
+            <div class="label">Estimated heart rate</div>
+            <div class="value" id="hrValue" style="color: var(--accent);">--</div>
+            <div class="range">beats per minute</div>
+            <div class="zone-badge" id="zoneBadge">--</div>
 
-          <div class="zone-track">
-            <div class="zone-marker" id="zoneMarker" style="left: 0%;"></div>
+            <div class="zone-track">
+              <div class="zone-marker" id="zoneMarker" style="left: 0%;"></div>
+            </div>
+            <div class="zone-legend">
+              <span>Resting</span><span>Normal</span><span>Elevated</span><span>Challenge</span><span>Risk</span>
+            </div>
           </div>
-          <div class="zone-legend">
-            <span>Resting</span><span>Normal</span><span>Elevated</span><span>Challenge</span><span>Risk</span>
+
+          <div class="out-of-range-box" id="outOfRangeBox">
+            <div class="ooro-emoji" id="oorEmoji">🤔</div>
+            <div class="ooro-text" id="oorText"></div>
+            <div class="ooro-note">This dataset only covers ages 16-40 and 0-4 energy drinks, so there's no real prediction here, just for fun.</div>
           </div>
 
           <div class="callout" id="zoneCallout">
@@ -413,6 +526,105 @@
       consistent with matchmaking systems pushing win rates toward 50%.
     </footer>
   </div>
+
+  <!-- ================= KEY FINDINGS TAB ================= -->
+  <div class="tab-panel" id="tab-findings">
+    <div class="panel" style="margin-bottom: 20px;">
+      <div class="findings-grid">
+        <div class="finding-card">
+          <div class="finding-title">Sleep → Reaction Time</div>
+          <div class="finding-stat" id="corrSleepReaction">--</div>
+          <div class="finding-desc">The strongest relationship in the dataset. Less sleep means
+            measurably slower reactions. This is why Sleep_Hours stayed in the Population
+            Explorer's reaction-time model, but was dropped from the Personal Zone's heart-rate
+            model (see below).</div>
+        </div>
+        <div class="finding-card">
+          <div class="finding-title">Energy Drinks → Heart Rate</div>
+          <div class="finding-stat" id="corrEnergyHeart" style="color: var(--accent2);">--</div>
+          <div class="finding-desc">The clearest input for the Personal Zone tab: each extra
+            energy drink measurably raises predicted heart rate (+4.4 bpm per drink in the fitted
+            model), which is why the Challenge/Risk Zone math is built around it.</div>
+        </div>
+        <div class="finding-card">
+          <div class="finding-title">Energy Drinks → APM</div>
+          <div class="finding-stat" id="corrEnergyApm">--</div>
+          <div class="finding-desc">Energy drinks also raise Actions Per Minute, but less
+            strongly than they raise heart rate, and Game Genre matters far more for APM than any
+            biometric input does (Fighting/MOBA run ~140-180 APM higher than Battle Royale).</div>
+        </div>
+        <div class="finding-card">
+          <div class="finding-title">Sleep → Heart Rate</div>
+          <div class="finding-stat" id="corrSleepHeart" style="color: var(--muted);">--</div>
+          <div class="finding-desc">Essentially zero. We tested this directly before building the
+            Personal Zone tab and deliberately left Sleep_Hours out of the heart-rate model as a
+            result (see the disclaimer on the Personal Zone tab, and analysis.py's comments).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom: 20px;">
+      <div class="finding-title" style="margin-bottom: 10px;">The most interesting finding: Win/Loss is nearly unpredictable</div>
+      <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.6;">
+        None of Age, Sleep, or Energy Drinks meaningfully predicts whether a match is won or lost.
+        Every correlation below is close enough to zero to be noise:
+      </p>
+      <table class="corr-table">
+        <thead><tr><th>Input</th><th>Correlation with Win</th></tr></thead>
+        <tbody id="winCorrTable"></tbody>
+      </table>
+      <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-top: 10px;">
+        Win rate barely moves by genre either (shown below, out of all matches played in that
+        genre), staying close to the overall average win rate of <b id="overallWinRate">--</b>.
+        This is actually a realistic result: competitive matchmaking systems are designed to push
+        win rates toward 50% by pairing similarly skilled opponents, regardless of any one
+        player's biometrics. That's why this prototype predicts APM, Reaction Time and Heart Rate
+        instead of Win/Loss.
+      </p>
+      <table class="corr-table">
+        <thead><tr><th>Genre</th><th>Win rate</th></tr></thead>
+        <tbody id="genreWinTable"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <p style="color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin: 0;">
+        All figures on this tab are computed directly in <code>analysis.py</code> from the same
+        250,000-row dataset the rest of the site uses (not hand-typed), so re-running
+        <code>python3 analysis.py</code> will reproduce every number above. The dataset is
+        synthetic, confirmed with the course lecturer, so these are patterns in this dataset, not
+        claims about real human physiology.
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= NETWORK ANALYSIS TAB ================= -->
+  <div class="tab-panel" id="tab-network">
+    <div class="panel" style="margin-bottom: 20px;">
+      <div class="net-switch">
+        <button class="active" data-net="heart">Heart rate × Energy drinks</button>
+        <button data-net="genre">Genre × Energy drinks</button>
+      </div>
+      <p id="netDescription" style="color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin: 0 0 14px;"></p>
+      <div class="net-layout">
+        <div class="net-stage">
+          <canvas id="netCanvas"></canvas>
+          <div class="net-tooltip" id="netTooltip"></div>
+          <div class="net-empty" id="netEmpty"></div>
+          <div class="net-hint">Scroll to zoom · drag to move · click a big node</div>
+        </div>
+        <div class="net-info" id="netInfo"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <p style="color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin: 0;">
+        The networks are built in Python (<code>network_heartrate.py</code>) or Gephi and saved as
+        <code>.gexf</code> files in the <code>networks/</code> folder. This page reads those files
+        directly and draws them with the positions and colours stored in the file, so what you see
+        here is the same layout as in Gephi.
+      </p>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -468,30 +680,55 @@ const zoneColors = {
 
 let personalDebounce = null;
 
-// Must match AGE_BUCKETS in analysis.py / the heart_rate_age_buckets model.json
-const AGE_BUCKETS = [[16, 20], [21, 25], [26, 30], [31, 35], [36, 40]];
+// The middle 5 segments match AGE_BUCKETS in analysis.py / model.json (real
+// data, used for the percentile comparison). The two end segments (10-15,
+// 41-46) are outside the dataset entirely - "no data" segments that exist
+// purely so the slider can be dragged there for the playful out-of-range
+// comments, with no real prediction behind them.
+const AGE_SEGMENTS = [
+  { lo: 10, hi: 15, noData: true },
+  { lo: 16, hi: 20 },
+  { lo: 21, hi: 25 },
+  { lo: 26, hi: 30 },
+  { lo: 31, hi: 35 },
+  { lo: 36, hi: 40 },
+  { lo: 41, hi: 46, noData: true },
+];
 
 function renderAgeBuckets(age) {
   const bg = document.getElementById('ageBucketBg');
   const labels = document.getElementById('ageBucketLabels');
   if (bg.childElementCount === 0) {
-    AGE_BUCKETS.forEach(() => {
-      const seg = document.createElement('div');
-      seg.className = 'bucket-seg';
-      bg.appendChild(seg);
+    AGE_SEGMENTS.forEach(seg => {
+      const div = document.createElement('div');
+      div.className = 'bucket-seg' + (seg.noData ? ' no-data' : '');
+      // Give each segment a width proportional to how many ages it covers,
+      // so a 6-year "no data" segment and a 5-year real segment line up
+      // sensibly with the slider underneath instead of all being equal.
+      div.style.flex = String(seg.hi - seg.lo + 1);
+      bg.appendChild(div);
     });
-    AGE_BUCKETS.forEach(([lo, hi]) => {
+    AGE_SEGMENTS.forEach(seg => {
       const span = document.createElement('span');
-      span.textContent = `${lo}-${hi}`;
+      span.textContent = `${seg.lo}-${seg.hi}`;
+      span.style.flex = String(seg.hi - seg.lo + 1);
+      if (seg.noData) span.classList.add('no-data');
       labels.appendChild(span);
     });
   }
-  AGE_BUCKETS.forEach(([lo, hi], i) => {
-    const inBucket = age >= lo && age <= hi;
+  AGE_SEGMENTS.forEach((seg, i) => {
+    const inBucket = age >= seg.lo && age <= seg.hi;
     bg.children[i].classList.toggle('active', inBucket);
     labels.children[i].classList.toggle('active', inBucket);
   });
 }
+
+const oorEmojis = {
+  too_young: '📞',
+  too_old: '❤️‍🩹',
+  too_many_drinks: '🥤',
+  ambulance: '💀',
+};
 
 async function updatePersonalZone() {
   const age = pAgeEl.value, energy = pEnergyEl.value, genre = pGenreEl.value;
@@ -504,6 +741,28 @@ async function updatePersonalZone() {
   try {
     const res = await fetch(`/api/personal-zone?${params.toString()}`);
     const data = await res.json();
+
+    const normalBlock = document.getElementById('personalZoneNormal');
+    const oorBox = document.getElementById('outOfRangeBox');
+    const callout = document.getElementById('zoneCallout');
+
+    if (data.out_of_range) {
+      // Outside the dataset's real range: hide the fake-precise heart-rate
+      // display entirely and show a playful comment instead. The "no data"
+      // disclaimer lives inside the box itself (.ooro-note), positioned
+      // right after the cheeky comment - so we hide the separate callout
+      // below to avoid showing two overlapping disclaimers.
+      normalBlock.style.display = 'none';
+      oorBox.style.display = 'block';
+      document.getElementById('oorEmoji').textContent = oorEmojis[data.reason] || '🤔';
+      document.getElementById('oorText').textContent = data.comment;
+      callout.style.display = 'none';
+      return;
+    }
+
+    normalBlock.style.display = 'block';
+    oorBox.style.display = 'none';
+    callout.style.display = 'block';
 
     document.getElementById('hrValue').textContent = data.heart_rate_bpm;
 
@@ -527,12 +786,12 @@ async function updatePersonalZone() {
     } else if (data.challenge_zone_drinks <= energy) {
       calloutText += `This profile is already at or past the Challenge Zone threshold (reached at ${data.challenge_zone_drinks} drink${data.challenge_zone_drinks === 1 ? '' : 's'}).`;
     } else {
-      calloutText += `At this age/sleep/genre, the Challenge Zone is reached at <b>${data.challenge_zone_drinks} energy drink${data.challenge_zone_drinks === 1 ? '' : 's'}</b>.`;
+      calloutText += `At this age and genre, the Challenge Zone is reached at <b>${data.challenge_zone_drinks} energy drink${data.challenge_zone_drinks === 1 ? '' : 's'}</b>.`;
     }
     if (data.risk_zone_drinks !== null) {
       calloutText += ` The High Intensity Zone is reached at <b>${data.risk_zone_drinks} drink${data.risk_zone_drinks === 1 ? '' : 's'}</b>.`;
     }
-    document.getElementById('zoneCallout').innerHTML = calloutText;
+    callout.innerHTML = calloutText;
   } catch (e) {
     document.getElementById('pStatus').textContent = 'Prediction request failed.';
   }
@@ -583,7 +842,327 @@ function debouncedPopulation() {
 }
 [ageEl, sleepEl, energyEl, genreEl].forEach(el => el.addEventListener('input', debouncedPopulation));
 
-loadModelInfo().then(() => { updatePersonalZone(); updatePopulation(); });
+// ---------- Key Findings tab ----------
+async function loadKeyFindings() {
+  try {
+    const res = await fetch('/api/key-findings');
+    const kf = await res.json();
+    const c = kf.correlations || {};
+
+    document.getElementById('corrSleepReaction').textContent = c.Sleep_Hours_vs_Reaction_Time_ms ?? '--';
+    document.getElementById('corrEnergyHeart').textContent = c.Energy_Drinks_vs_Heart_Rate_BPM ?? '--';
+    document.getElementById('corrEnergyApm').textContent = c.Energy_Drinks_vs_APM ?? '--';
+    document.getElementById('corrSleepHeart').textContent = c.Sleep_Hours_vs_Heart_Rate_BPM ?? '--';
+
+    const winRows = [
+      ['Energy Drinks', c.Energy_Drinks_vs_Win],
+      ['Age', c.Age_vs_Win],
+      ['Sleep Hours', c.Sleep_Hours_vs_Win],
+    ];
+    document.getElementById('winCorrTable').innerHTML = winRows.map(
+      ([label, val]) => `<tr><td>${label}</td><td>${val}</td></tr>`
+    ).join('');
+
+    document.getElementById('overallWinRate').textContent =
+      kf.overall_win_rate != null ? (kf.overall_win_rate * 100).toFixed(1) + '%' : '--';
+
+    const genreRows = Object.entries(kf.genre_win_rates || {});
+    document.getElementById('genreWinTable').innerHTML = genreRows.map(
+      ([genre, rate]) => `<tr><td>${genre}</td><td>${(rate * 100).toFixed(1)}%</td></tr>`
+    ).join('');
+  } catch (e) {
+    document.getElementById('winCorrTable').innerHTML = '<tr><td colspan="2">Could not load key findings.</td></tr>';
+  }
+}
+
+loadModelInfo().then(() => { updatePersonalZone(); updatePopulation(); loadKeyFindings(); });
+
+// ---------- Network Analysis tab ----------
+// The networks are stored as .gexf files (the format Gephi uses). A .gexf
+// file is just XML: a list of <node> elements (with a position, colour and
+// size) and a list of <edge> elements (which node connects to which).
+// Below we read that XML ourselves and draw it on a <canvas>, so the page
+// needs no extra libraries and works without an internet connection.
+const NETWORKS = {
+  heart: {
+    file: 'networks/heart_rate_energy_drinks.gexf',
+    description: '1,500 sampled players (300 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone compared to players their own age. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
+  },
+  genre: {
+    file: 'networks/genre_energy_drinks.gexf',
+    description: 'How energy-drink consumption is spread across game genres. In the dataset the share of players at each drink level is almost identical in every genre (about 45% drink 0 and 2% drink 4 everywhere), so we expect no clear clusters here: genre does not predict how much caffeine people drink.',
+  },
+};
+
+const net = { graph: null, k: 1, tx: 0, ty: 0, hover: null, selected: null, drag: null, moved: false };
+const netCanvas = document.getElementById('netCanvas');
+const netCtx = netCanvas.getContext('2d');
+
+// Turn the text of a .gexf file into { nodes, edges }.
+function parseGexf(text) {
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  if (xml.getElementsByTagName('parsererror').length) throw new Error('Not a valid GEXF file');
+
+  // Node attributes are stored by id (e.g. id="3"); look up their readable names.
+  const titles = {};
+  for (const block of xml.getElementsByTagName('attributes')) {
+    if (block.getAttribute('class') !== 'node') continue;
+    for (const a of block.getElementsByTagName('attribute')) {
+      titles[a.getAttribute('id')] = a.getAttribute('title') || a.getAttribute('id');
+    }
+  }
+
+  const nodes = [], byId = {};
+  for (const el of xml.getElementsByTagName('node')) {
+    // viz:position / viz:color / viz:size live in a separate "viz" namespace,
+    // so we search by local name whatever prefix the file uses.
+    const viz = name => el.getElementsByTagNameNS('*', name)[0];
+    const pos = viz('position'), col = viz('color'), size = viz('size');
+    let color = '#6ee7f5';
+    if (col) {
+      color = col.getAttribute('hex') ||
+        `rgb(${col.getAttribute('r')},${col.getAttribute('g')},${col.getAttribute('b')})`;
+    }
+    const attrs = {};
+    for (const av of el.getElementsByTagName('attvalue')) {
+      attrs[titles[av.getAttribute('for')] || av.getAttribute('for')] = av.getAttribute('value');
+    }
+    const node = {
+      id: el.getAttribute('id'),
+      label: el.getAttribute('label') || el.getAttribute('id'),
+      x: pos ? parseFloat(pos.getAttribute('x')) : NaN,
+      y: pos ? parseFloat(pos.getAttribute('y')) : NaN,
+      size: size ? parseFloat(size.getAttribute('value')) : 1,
+      color, attrs, neighbors: new Set(),
+    };
+    nodes.push(node);
+    byId[node.id] = node;
+  }
+
+  const edges = [];
+  for (const el of xml.getElementsByTagName('edge')) {
+    const s = byId[el.getAttribute('source')], t = byId[el.getAttribute('target')];
+    if (!s || !t) continue;
+    edges.push({ s, t, w: parseFloat(el.getAttribute('weight') || '1') });
+    s.neighbors.add(t); t.neighbors.add(s);
+  }
+
+  // No layout saved in the file? Put the nodes on a circle so something shows.
+  if (nodes.some(n => isNaN(n.x) || isNaN(n.y))) {
+    nodes.forEach((n, i) => {
+      n.x = Math.cos(2 * Math.PI * i / nodes.length) * 500;
+      n.y = Math.sin(2 * Math.PI * i / nodes.length) * 500;
+    });
+  }
+
+  // Screen radius: smallest node in the file gets 2px, biggest gets 14px.
+  const sizes = nodes.map(n => n.size);
+  const sMin = Math.min(...sizes), sMax = Math.max(...sizes);
+  nodes.forEach(n => { n.r = 2 + 12 * (n.size - sMin) / ((sMax - sMin) || 1); });
+  // "Hubs" = the big nodes (drink levels, zones, genres...). Their labels are always shown.
+  nodes.forEach(n => { n.hub = n.r >= 8; });
+  return { nodes, edges };
+}
+
+// Make the canvas sharp on retina screens and match its on-screen size.
+function netResize() {
+  const rect = netCanvas.getBoundingClientRect();
+  if (!rect.width) return false;  // tab is hidden
+  const dpr = window.devicePixelRatio || 1;
+  netCanvas.width = rect.width * dpr;
+  netCanvas.height = rect.height * dpr;
+  netCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return true;
+}
+
+// Zoom and centre so the whole network fits in the canvas.
+function netFit() {
+  if (!net.graph) return;
+  const xs = net.graph.nodes.map(n => n.x), ys = net.graph.nodes.map(n => n.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const w = netCanvas.clientWidth, h = netCanvas.clientHeight, pad = 50;
+  net.k = Math.min((w - 2 * pad) / ((maxX - minX) || 1), (h - 2 * pad) / ((maxY - minY) || 1));
+  // Gephi's y axis points up, the screen's points down, hence the minus sign in toScreen().
+  net.tx = w / 2 - net.k * (minX + maxX) / 2;
+  net.ty = h / 2 + net.k * (minY + maxY) / 2;
+}
+const toScreen = n => [n.x * net.k + net.tx, -n.y * net.k + net.ty];
+
+function netDraw() {
+  const w = netCanvas.clientWidth, h = netCanvas.clientHeight;
+  netCtx.clearRect(0, 0, w, h);
+  if (!net.graph) return;
+  const sel = net.selected;
+  const isLit = n => !sel || n === sel || sel.neighbors.has(n);
+
+  // 1. Edges (faint lines), brighter for the selected node.
+  for (const e of net.graph.edges) {
+    const on = sel && (e.s === sel || e.t === sel);
+    if (sel && !on) continue;
+    const [x1, y1] = toScreen(e.s), [x2, y2] = toScreen(e.t);
+    netCtx.strokeStyle = on ? 'rgba(232,237,244,0.30)' : 'rgba(200,210,230,0.05)';
+    netCtx.lineWidth = 0.6;
+    netCtx.beginPath(); netCtx.moveTo(x1, y1); netCtx.lineTo(x2, y2); netCtx.stroke();
+  }
+  // 2. Nodes: small ones first, hubs on top.
+  const order = [...net.graph.nodes].sort((a, b) => a.r - b.r);
+  for (const n of order) {
+    const [x, y] = toScreen(n);
+    netCtx.globalAlpha = isLit(n) ? 1 : 0.12;
+    netCtx.fillStyle = n.color;
+    netCtx.beginPath(); netCtx.arc(x, y, n.r, 0, 2 * Math.PI); netCtx.fill();
+    if (n.hub) { netCtx.strokeStyle = '#e8edf4'; netCtx.lineWidth = 2; netCtx.stroke(); }
+  }
+  netCtx.globalAlpha = 1;
+  // 3. Labels for hubs (and whatever is hovered / selected).
+  netCtx.font = '600 13px -apple-system, "Segoe UI", Roboto, sans-serif';
+  netCtx.textAlign = 'center';
+  // Put each label above its node; if it would overlap a label already
+  // drawn, put it below the node instead.
+  const placed = [];
+  const overlaps = b => placed.some(p => b.x < p.x + p.w && p.x < b.x + b.w && b.y < p.y + p.h && p.y < b.y + b.h);
+  for (const n of [...order].reverse()) {
+    if (!(n.hub || n === net.hover || n === sel)) continue;
+    if (!isLit(n) && n !== net.hover) continue;
+    const [x, y] = toScreen(n);
+    const tw = netCtx.measureText(n.label).width;
+    let box = { x: x - tw / 2 - 5, y: y - n.r - 24, w: tw + 10, h: 19 };
+    if (overlaps(box)) box = { ...box, y: y + n.r + 5 };
+    placed.push(box);
+    netCtx.fillStyle = 'rgba(15,20,32,0.85)';
+    netCtx.fillRect(box.x, box.y, box.w, box.h);
+    netCtx.fillStyle = '#e8edf4';
+    netCtx.fillText(n.label, x, box.y + 14);
+  }
+}
+
+// Which node is under the mouse? (closest one within its radius + a few px)
+function netNodeAt(mx, my) {
+  let best = null, bestD = Infinity;
+  for (const n of net.graph ? net.graph.nodes : []) {
+    const [x, y] = toScreen(n);
+    const d = Math.hypot(x - mx, y - my);
+    if (d <= n.r + 4 && d < bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+
+// Side panel: when a node is clicked, show what its neighbours connect to.
+// E.g. click "4 energy drinks": its neighbours are players, and those players
+// also link to a heart-rate zone, so we count how many end up in each zone.
+function netInfo() {
+  const box = document.getElementById('netInfo');
+  const sel = net.selected;
+  if (!net.graph) { box.innerHTML = ''; return; }
+  if (!sel) {
+    box.innerHTML = `<h4>Click a big node</h4>
+      <p>${net.graph.nodes.length.toLocaleString()} nodes and ${net.graph.edges.length.toLocaleString()} edges.
+      Click one of the large labelled nodes to highlight its connections and see where they lead.</p>`;
+    return;
+  }
+  const counts = new Map();
+  for (const nb of sel.neighbors) {
+    for (const hop of nb.neighbors) {
+      if (hop === sel || !hop.hub) continue;
+      counts.set(hop, (counts.get(hop) || 0) + 1);
+    }
+  }
+  const total = sel.neighbors.size;
+  let html = `<h4>${sel.label}</h4><p>Connected to ${total.toLocaleString()} node${total === 1 ? '' : 's'}.</p>`;
+  if (counts.size) {
+    html += `<p>Where those connections lead:</p>`;
+    // Keep the order the hubs appear in the file (e.g. zones from low to high).
+    const hubs = net.graph.nodes.filter(n => counts.has(n));
+    for (const hub of hubs) {
+      const pct = 100 * counts.get(hub) / total;
+      html += `<div class="net-bar"><span class="lbl">${hub.label}</span>
+        <span class="track"><span class="fill" style="display:block;width:${pct}%;background:${hub.color}"></span></span>
+        <span class="pct">${pct.toFixed(0)}%</span></div>`;
+    }
+  }
+  box.innerHTML = html;
+}
+
+async function netLoad(key) {
+  const cfg = NETWORKS[key];
+  document.getElementById('netDescription').textContent = cfg.description;
+  const empty = document.getElementById('netEmpty');
+  net.graph = null; net.selected = null; net.hover = null;
+  try {
+    const res = await fetch(cfg.file);
+    if (!res.ok) throw new Error('missing');
+    net.graph = parseGexf(await res.text());
+    empty.style.display = 'none';
+  } catch (err) {
+    empty.innerHTML = `<div>This network hasn't been added yet.<br>
+      Export it from Gephi as <code>${cfg.file}</code> and reload the page.</div>`;
+    empty.style.display = 'flex';
+  }
+  netResize(); netFit(); netDraw(); netInfo();
+}
+
+// Mouse: drag to pan, scroll to zoom, hover for details, click to select.
+netCanvas.addEventListener('mousedown', e => {
+  net.drag = { x: e.offsetX, y: e.offsetY, tx: net.tx, ty: net.ty }; net.moved = false;
+});
+window.addEventListener('mouseup', () => { net.drag = null; netCanvas.classList.remove('dragging'); });
+netCanvas.addEventListener('mousemove', e => {
+  if (net.drag) {
+    const dx = e.offsetX - net.drag.x, dy = e.offsetY - net.drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) { net.moved = true; netCanvas.classList.add('dragging'); }
+    net.tx = net.drag.tx + dx; net.ty = net.drag.ty + dy;
+    netDraw(); return;
+  }
+  const n = netNodeAt(e.offsetX, e.offsetY);
+  const tip = document.getElementById('netTooltip');
+  if (n !== net.hover) { net.hover = n; netDraw(); }
+  if (n) {
+    const rows = Object.entries(n.attrs)
+      .filter(([k, v]) => v !== '' && v !== '-1' && k !== 'label')
+      .map(([k, v]) => `${k.replace(/_/g, ' ')}: <b>${v}</b>`).join('<br>');
+    tip.innerHTML = `<b>${n.label}</b>${rows ? '<br>' + rows : ''}<br>connections: <b>${n.neighbors.size}</b>`;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(e.offsetX + 14, netCanvas.clientWidth - 250) + 'px';
+    tip.style.top = (e.offsetY + 14) + 'px';
+  } else {
+    tip.style.display = 'none';
+  }
+});
+netCanvas.addEventListener('mouseleave', () => {
+  document.getElementById('netTooltip').style.display = 'none'; net.hover = null; netDraw();
+});
+netCanvas.addEventListener('click', e => {
+  if (net.moved) return;  // that was a drag, not a click
+  const n = netNodeAt(e.offsetX, e.offsetY);
+  net.selected = (n && n !== net.selected) ? n : null;
+  netDraw(); netInfo();
+});
+netCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f = Math.exp(-e.deltaY * 0.0015);  // zoom around the mouse pointer
+  net.tx = e.offsetX - (e.offsetX - net.tx) * f;
+  net.ty = e.offsetY - (e.offsetY - net.ty) * f;
+  net.k *= f;
+  netDraw();
+}, { passive: false });
+
+document.querySelectorAll('.net-switch button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.net-switch button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    netLoad(btn.dataset.net);
+  });
+});
+
+// The canvas has no size while its tab is hidden, so (re)draw when the tab opens.
+let netLoaded = false;
+document.querySelector('.tab-btn[data-tab="network"]').addEventListener('click', () => {
+  if (!netLoaded) { netLoaded = true; netLoad('heart'); }
+  else { netResize(); netFit(); netDraw(); }
+});
+window.addEventListener('resize', () => {
+  if (document.getElementById('tab-network').classList.contains('active') && netResize()) { netFit(); netDraw(); }
+});
 </script>
 </body>
 </html>
