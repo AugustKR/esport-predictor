@@ -393,8 +393,8 @@
   <div class="tabs">
     <button class="tab-btn active" data-tab="personal">Personal Zone</button>
     <button class="tab-btn" data-tab="population">Population Explorer</button>
-    <button class="tab-btn" data-tab="findings">Key Findings</button>
     <button class="tab-btn" data-tab="network">Network Analysis</button>
+    <button class="tab-btn" data-tab="findings">Key Findings</button>
   </div>
 
   <!-- ================= PERSONAL ZONE TAB ================= -->
@@ -895,7 +895,7 @@ const NETWORKS = {
   },
   genre: {
     file: 'networks/genre_energy_drinks.gexf',
-    description: 'How energy-drink consumption is spread across game genres. In the dataset the share of players at each drink level is almost identical in every genre (about 45% drink 0 and 2% drink 4 everywhere), so we expect no clear clusters here: genre does not predict how much caffeine people drink.',
+    description: '10,000 sampled players (2,500 per genre). Each small dot is a player, coloured by how many energy drinks they had (blue = 0, then green, yellow, orange, red = 4). Each player is linked to the genre they play (purple nodes) and to their number of energy drinks. Unlike the other two networks there is no pattern: every genre has about 45% players with 0 drinks and 2% with 4 drinks, so all four genres are pulled the same way. Genre does not predict how much caffeine people drink. Click a genre to compare.',
   },
 };
 

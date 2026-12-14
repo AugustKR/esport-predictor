@@ -1,0 +1,134 @@
+"""
+network_genre_energy.py
+-----------------------
+Builds the "Genre x Energy drinks" network and saves it as a .gexf file that
+can be opened in Gephi and is shown in the website's Network Analysis tab.
+Same format and colours as network_heartrate.py and network_genre_apm.py.
+
+The idea in plain words:
+  * We take 10,000 players: 2,500 from each of the 4 game genres.
+  * Every player becomes a small dot, coloured by how many energy drinks
+    they had (blue = 0 ... red = 4).
+  * There are 4 big "genre" nodes (purple) and 5 big "energy drink" nodes.
+  * Each player is linked to TWO big nodes: their genre and their number of
+    energy drinks.
+  * Unlike the other two networks, there is NO pattern here: every genre has
+    about 45% players with 0 drinks and about 2% with 4 drinks. So each genre
+    is pulled equally towards every drink node, and no genre sits closer to
+    "4 energy drinks" than the others. That is the finding: genre does not
+    predict how much caffeine people drink.
+
+Run:  python3 network_genre_energy.py   (takes about two minutes)
+Output: networks/genre_energy_drinks.gexf
+"""
+import math
+import random
+import pandas as pd
+import networkx as nx
+
+SAMPLE_PER_GENRE = 2500   # 4 genres x 2,500 = 10,000 players
+
+df = pd.read_csv("data/esports_gaming_biometrics_250k.csv")
+
+LEVELS = [0, 1, 2, 3, 4]   # number of energy drinks
+# Same colours as the other networks: blue (lowest) -> red (highest) for the
+# drink levels, purples for the genres (light = lowest APM genre ... dark = highest).
+LEVEL_COLORS = {0: (59, 130, 246), 1: (34, 197, 94), 2: (234, 179, 8),
+                3: (249, 115, 22), 4: (220, 38, 38)}
+GENRE_COLORS = {"Battle Royale": (199, 210, 254), "FPS": (165, 180, 252),
+                "MOBA": (99, 102, 241), "Fighting": (67, 56, 202)}
+
+# 1. Stratified sample: the same number of players from each genre.
+sample = df.groupby("Game_Genre").sample(SAMPLE_PER_GENRE, random_state=42).copy()
+sample["Drink_Level"] = sample["Energy_Drinks"].astype(int)
+
+# 2. Build the graph.
+G = nx.Graph()
+for genre in sorted(sample.Game_Genre.unique()):
+    r, g, b = GENRE_COLORS[genre]
+    G.add_node(f"genre_{genre}", label=genre, node_type="Game genre", genre=genre, energy_drinks=-1,
+               viz={"color": {"r": r, "g": g, "b": b, "a": 1.0}, "size": 40})
+for level in LEVELS:
+    r, g, b = LEVEL_COLORS[level]
+    G.add_node(f"drinks_{level}", label=f"{level} energy drink{'s' if level != 1 else ''}",
+               node_type="Energy drinks", genre="", energy_drinks=level,
+               viz={"color": {"r": r, "g": g, "b": b, "a": 1.0}, "size": 40})
+
+for p in sample.itertuples():
+    r, g, b = LEVEL_COLORS[p.Drink_Level]   # player dots are coloured by energy drinks
+    G.add_node(p.Player_ID, label=p.Player_ID, node_type="Player", age=int(p.Age),
+               genre=p.Game_Genre, energy_drinks=int(p.Energy_Drinks),
+               heart_rate=int(p.Heart_Rate_BPM),
+               viz={"color": {"r": r, "g": g, "b": b, "a": 0.85}, "size": 2})
+    G.add_edge(p.Player_ID, f"genre_{p.Game_Genre}")
+    G.add_edge(p.Player_ID, f"drinks_{p.Drink_Level}")
+
+# 3. Layout (same method as network_heartrate.py; see the comments there).
+#    Players with the same (genre, number of drinks) are linked identically, so we
+#    lay out one "group" node per combination, pulled harder the more players
+#    it holds, and then spread each group's players in a round cloud.
+groups = sample.groupby(["Game_Genre", "Drink_Level"]).size()
+# Some combinations hold only a handful of players (not the case here,
+# but the check is kept for safety). Left in the layout, their weak pull lets them drift
+# far out and squash the picture, so they are left out here and placed
+# halfway between their two big nodes afterwards.
+MIN_GROUP = 0.01 * SAMPLE_PER_GENRE
+small = nx.Graph()
+for (genre, level), count in groups.items():
+    if count < MIN_GROUP:
+        continue
+    w = count / len(sample) * 25
+    small.add_edge(f"group_{genre}_{level}", f"genre_{genre}", weight=w)
+    small.add_edge(f"group_{genre}_{level}", f"drinks_{level}", weight=w)
+for level in LEVELS:                      # make sure every drink node exists
+    small.add_node(f"drinks_{level}")
+small_pos = nx.spring_layout(small, k=0.5, iterations=1000, seed=42, weight="weight")
+for (genre, level), count in groups.items():
+    if count < MIN_GROUP:
+        (x1, y1), (x2, y2) = small_pos[f"genre_{genre}"], small_pos[f"drinks_{level}"]
+        small_pos[f"group_{genre}_{level}"] = ((x1 + x2) / 2, (y1 + y2) / 2)
+
+xs = [x for x, _ in small_pos.values()]; ys = [y for _, y in small_pos.values()]
+def scale(v, lo, hi):
+    return (v - lo) / (hi - lo) * 2000 - 1000
+small_pos = {n: (scale(x, min(xs), max(xs)), scale(y, min(ys), max(ys)))
+             for n, (x, y) in small_pos.items()}
+for n in G.nodes:
+    if n.startswith("genre_") or n.startswith("drinks_"):
+        x, y = small_pos[n]
+        G.nodes[n]["viz"]["position"] = {"x": x, "y": y, "z": 0.0}
+
+MAX_RADIUS = 170
+biggest = groups.max()
+GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))
+rng = random.Random(42)
+for (genre, level), members in sample.groupby(["Game_Genre", "Drink_Level"]):
+    cx, cy = small_pos[f"group_{genre}_{level}"]
+    radius = MAX_RADIUS * math.sqrt(len(members) / biggest)
+    for i, pid in enumerate(members.Player_ID):
+        r = radius * math.sqrt((i + 0.5) / len(members))
+        a = i * GOLDEN_ANGLE
+        G.nodes[pid]["viz"]["position"] = {
+            "x": cx + r * math.cos(a) + rng.uniform(-4, 4),
+            "y": cy + r * math.sin(a) + rng.uniform(-4, 4), "z": 0.0}
+
+# 4. Polish with a real force layout. Starting from the rough picture above,
+#    40 rounds of networkx's spring layout let the players push each other
+#    apart and get pulled towards their two big nodes, which turns each round
+#    cloud into the stretched "fan" shapes typical of Gephi pictures.
+#    (Takes about two minutes for 10,000 players.)
+start = {n: (d["viz"]["position"]["x"] / 1000, d["viz"]["position"]["y"] / 1000)
+         for n, d in G.nodes(data=True)}
+pos = nx.spring_layout(G, pos=start, iterations=40, k=0.03, seed=42)
+xs = [x for x, _ in pos.values()]; ys = [y for _, y in pos.values()]
+for n, (x, y) in pos.items():
+    G.nodes[n]["viz"]["position"] = {"x": scale(x, min(xs), max(xs)),
+                                     "y": scale(y, min(ys), max(ys)), "z": 0.0}
+
+nx.write_gexf(G, "networks/genre_energy_drinks.gexf")
+
+# 5. The numbers behind the picture.
+tab = pd.crosstab(sample.Game_Genre, sample.Drink_Level, normalize="index")[LEVELS]
+print("Share of players at each energy drink level, per genre (sample):")
+print((tab * 100).round(1).to_string())
+print(f"\nNodes: {G.number_of_nodes()}  Edges: {G.number_of_edges()}")
