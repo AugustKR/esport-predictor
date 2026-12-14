@@ -5,7 +5,7 @@ Builds the "Heart rate x Energy drinks" network and saves it as a .gexf file
 that can be opened in Gephi (and later shown on the website).
 
 The idea in plain words:
-  * We take a sample of players from the dataset.
+  * We take 10,000 players: 2,000 from each energy drink level (0-4).
   * Every player becomes a small node (dot).
   * There are 5 big "energy drink" nodes (0, 1, 2, 3, 4 drinks) and
     5 big "heart rate zone" nodes (the same zones the Personal Zone tab uses).
@@ -21,7 +21,7 @@ Heart rate zones are decided PER PLAYER, against the percentiles of players
 in their own age group (same rule as classify_zone() in app.py). That keeps
 the individual perspective: "high" means high for someone your age.
 
-Run:  python3 network_heartrate.py
+Run:  python3 network_heartrate.py   (takes about two minutes)
 Output: networks/heart_rate_energy_drinks.gexf
 """
 import json
@@ -84,12 +84,17 @@ for _, p in sample.iterrows():
 # 3. Layout (positions are saved in the .gexf, so Gephi and the website
 #    open with the same picture).
 #
-#    A normal force layout (spring_layout / ForceAtlas2) compares every node
-#    with every other node, which is far too slow for 10,000 players. But in
-#    this network every player has exactly two links: one drink node and one
-#    zone node. So all players with the same (drinks, zone) combination are
-#    connected in exactly the same way, and a force layout would just pile
-#    them up in one blob anyway. We therefore:
+#    A force layout (spring_layout in networkx, ForceAtlas2 in Gephi) works
+#    like physics: links act as springs that pull, and every node pushes every
+#    other node away. Starting from random positions it needs hundreds of
+#    rounds, and each round compares every node with every other node, which
+#    is far too slow for 10,000 players. So we first build a rough picture
+#    quickly (this step) and then let a short force layout polish it (step 4).
+#
+#    The shortcut for the rough picture: every player has exactly two links,
+#    one drink node and one zone node. So all players with the same
+#    (drinks, zone) combination are connected in exactly the same way and
+#    will end up in the same cluster anyway. We therefore:
 #      a) lay out a SMALL graph: the 10 big nodes plus one "group" node per
 #         (drinks, zone) combination, linked with a weight = number of players;
 #      b) spread each group's players in a round cloud around its group node,

@@ -335,16 +335,37 @@ def main():
         for genre in GENRES
     }
 
+    # Side note for the Key Findings tab: Genre vs APM. Not part of our
+    # caffeine story, but the strongest pattern in the dataset. We split APM
+    # into five equal-sized groups (quintiles: each holds 20% of all
+    # players) and count, per genre, what share of players lands in each.
+    # Same split as network_genre_apm.py uses.
+    apm_levels = ["Very low", "Low", "Medium", "High", "Very high"]
+    apm_cuts = df["APM"].quantile([0.2, 0.4, 0.6, 0.8]).tolist()
+    apm_level = pd.cut(df["APM"], [-np.inf] + apm_cuts + [np.inf],
+                       labels=apm_levels, right=False)
+    shares = pd.crosstab(df["Game_Genre"], apm_level, normalize="index")
+    genre_apm = {
+        "levels": apm_levels,
+        "cut_points": [round(float(v)) for v in apm_cuts],
+        "shares": {genre: [round(float(shares.loc[genre, lvl]), 4) for lvl in apm_levels]
+                   for genre in GENRES},
+    }
+
     model["key_findings"] = {
         "correlations": correlations,
         "genre_win_rates": genre_win_rates,
         "overall_win_rate": round(float(df["Win"].mean()), 4),
+        "genre_apm": genre_apm,
     }
 
     print("--- Key Findings: headline correlations ---")
     for name, value in correlations.items():
         print(f"  {name}: {value}")
     print("  Win rate by genre:", genre_win_rates)
+    print("  APM level shares by genre (Very low ... Very high):")
+    for genre, row in genre_apm["shares"].items():
+        print(f"    {genre}: {row}")
     print()
 
     # Step 6: write everything to model.json so app.py can load it instantly

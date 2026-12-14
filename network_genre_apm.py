@@ -20,7 +20,7 @@ The idea in plain words:
 APM levels are quintiles of the FULL dataset: each level holds 20% of all
 250,000 players, so "Very high" simply means "top 20% of APM".
 
-Run:  python3 network_genre_apm.py
+Run:  python3 network_genre_apm.py   (takes about two minutes)
 Output: networks/genre_apm.gexf
 """
 import math
@@ -74,7 +74,9 @@ for p in sample.itertuples():
     G.add_edge(p.Player_ID, f"genre_{p.Game_Genre}")
     G.add_edge(p.Player_ID, f"apm_{p.APM_Level}")
 
-# 3. Layout (same method as network_heartrate.py; see the comments there).
+# 3. Layout: same two-step method as network_heartrate.py (see the longer
+#    explanation there): first a quick rough picture, then a short force
+#    layout to polish it (step 4).
 #    Players with the same (genre, APM level) are linked identically, so we
 #    lay out one "group" node per combination, pulled harder the more players
 #    it holds, and then spread each group's players in a round cloud.
