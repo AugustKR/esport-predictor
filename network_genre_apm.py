@@ -37,10 +37,14 @@ LEVELS = ["Very low", "Low", "Medium", "High", "Very high"]
 cuts = df.APM.quantile([0.2, 0.4, 0.6, 0.8]).tolist()
 df["APM_Level"] = pd.cut(df.APM, [-math.inf] + cuts + [math.inf], labels=LEVELS, right=False)
 
-LEVEL_COLORS = {  # light yellow -> purple (low -> high APM)
-    "Very low": (253, 230, 138), "Low": (251, 191, 36), "Medium": (249, 115, 22),
-    "High": (219, 39, 119), "Very high": (147, 51, 234)}
-GENRE_COLOR = (226, 232, 240)
+# Same colours as the heart rate network, so the two pictures read the same way:
+# APM levels use the heart-rate zone colours (blue = lowest ... red = highest),
+# genres use the energy-drink purples (light = lowest APM genre ... dark = highest).
+LEVEL_COLORS = {
+    "Very low": (59, 130, 246), "Low": (34, 197, 94), "Medium": (234, 179, 8),
+    "High": (249, 115, 22), "Very high": (220, 38, 38)}
+GENRE_COLORS = {"Battle Royale": (199, 210, 254), "FPS": (165, 180, 252),
+                "MOBA": (99, 102, 241), "Fighting": (67, 56, 202)}
 
 # 1. Stratified sample: the same number of players from each genre.
 sample = df.groupby("Game_Genre").sample(SAMPLE_PER_GENRE, random_state=42).copy()
@@ -52,7 +56,7 @@ lo_hi = [round(v) for v in cuts]
 ranges = [f"under {lo_hi[0]}", f"{lo_hi[0]}-{lo_hi[1]}", f"{lo_hi[1]}-{lo_hi[2]}",
           f"{lo_hi[2]}-{lo_hi[3]}", f"{lo_hi[3]}+"]
 for genre in sorted(sample.Game_Genre.unique()):
-    r, g, b = GENRE_COLOR
+    r, g, b = GENRE_COLORS[genre]
     G.add_node(f"genre_{genre}", label=genre, node_type="Game genre", genre=genre, apm_level="",
                viz={"color": {"r": r, "g": g, "b": b, "a": 1.0}, "size": 40})
 for level, rng_txt in zip(LEVELS, ranges):
