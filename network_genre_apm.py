@@ -7,7 +7,7 @@ opened in Gephi and is shown in the website's Network Analysis tab.
 APM = Actions Per Minute (how many clicks/keypresses a player makes).
 
 The idea in plain words:
-  * We take 25,000 players: 6,250 from each of the 4 game genres.
+  * We take 10,000 players: 2,500 from each of the 4 game genres.
   * Every player becomes a small dot.
   * There are 4 big "genre" nodes and 5 big "APM level" nodes
     (Very low / Low / Medium / High / Very high).
@@ -28,7 +28,7 @@ import random
 import pandas as pd
 import networkx as nx
 
-SAMPLE_PER_GENRE = 6250   # 4 genres x 6,250 = 25,000 players
+SAMPLE_PER_GENRE = 2500   # 4 genres x 2,500 = 10,000 players
 
 df = pd.read_csv("data/esports_gaming_biometrics_250k.csv")
 
@@ -119,9 +119,22 @@ for (genre, level), members in sample.groupby(["Game_Genre", "APM_Level"]):
             "x": cx + r * math.cos(a) + rng.uniform(-4, 4),
             "y": cy + r * math.sin(a) + rng.uniform(-4, 4), "z": 0.0}
 
+# 4. Polish with a real force layout. Starting from the rough picture above,
+#    40 rounds of networkx's spring layout let the players push each other
+#    apart and get pulled towards their two big nodes, which turns each round
+#    cloud into the stretched "fan" shapes typical of Gephi pictures.
+#    (Takes about two minutes for 10,000 players.)
+start = {n: (d["viz"]["position"]["x"] / 1000, d["viz"]["position"]["y"] / 1000)
+         for n, d in G.nodes(data=True)}
+pos = nx.spring_layout(G, pos=start, iterations=40, k=0.03, seed=42)
+xs = [x for x, _ in pos.values()]; ys = [y for _, y in pos.values()]
+for n, (x, y) in pos.items():
+    G.nodes[n]["viz"]["position"] = {"x": scale(x, min(xs), max(xs)),
+                                     "y": scale(y, min(ys), max(ys)), "z": 0.0}
+
 nx.write_gexf(G, "networks/genre_apm.gexf")
 
-# 4. The numbers behind the picture.
+# 5. The numbers behind the picture.
 tab = pd.crosstab(sample.Game_Genre, sample.APM_Level, normalize="index")[LEVELS]
 print("APM level cut points:", ranges)
 print("Share of players at each APM level, per genre (sample):")

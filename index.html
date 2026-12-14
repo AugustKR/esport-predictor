@@ -887,11 +887,11 @@ loadModelInfo().then(() => { updatePersonalZone(); updatePopulation(); loadKeyFi
 const NETWORKS = {
   heart: {
     file: 'networks/heart_rate_energy_drinks.gexf',
-    description: '25,000 sampled players (5,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone compared to players their own age. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
+    description: '10,000 sampled players (2,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone compared to players their own age. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
   },
   genreApm: {
     file: 'networks/genre_apm.gexf',
-    description: '25,000 sampled players (6,250 per genre). Each small dot is a player, coloured by their APM level (Actions Per Minute, split into five equal-sized groups of all 250,000 players: yellow = very low, purple = very high). Each player is linked to the genre they play (grey nodes) and to their APM level. Genre is the strongest pattern in the whole dataset: Battle Royale sits next to "Very low APM" and Fighting next to "Very high APM". Click a genre to see how its players spread over the APM levels.',
+    description: '10,000 sampled players (2,500 per genre). Each small dot is a player, coloured by their APM level (Actions Per Minute, split into five equal-sized groups of all 250,000 players: yellow = very low, purple = very high). Each player is linked to the genre they play (grey nodes) and to their APM level. Genre is the strongest pattern in the whole dataset: Battle Royale sits next to "Very low APM" and Fighting next to "Very high APM". Click a genre to see how its players spread over the APM levels.',
   },
   genre: {
     file: 'networks/genre_energy_drinks.gexf',

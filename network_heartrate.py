@@ -30,9 +30,8 @@ import pandas as pd
 import networkx as nx
 
 random.seed(42)
-SAMPLE_PER_DRINK_LEVEL = 5000  # same number of players from each drink level
-                               # (5 levels x 5,000 = 25,000 players; the 4-drink
-                               # group only has 5,018 players, so this is the max)
+SAMPLE_PER_DRINK_LEVEL = 2000  # same number of players from each drink level
+                               # (5 levels x 2,000 = 10,000 players)
 
 df = pd.read_csv("data/esports_gaming_biometrics_250k.csv")
 model = json.load(open("model.json"))
@@ -56,7 +55,7 @@ def zone_for(age, hr):
     return "High Intensity Zone"
 
 
-# 1. Stratified sample: 5,000 players from each energy drink level (0-4).
+# 1. Stratified sample: 2,000 players from each energy drink level (0-4).
 #    Without this, the 4-drink group (only 2% of players) would be almost invisible.
 sample = df.groupby("Energy_Drinks").sample(SAMPLE_PER_DRINK_LEVEL, random_state=42).copy()
 sample["Zone"] = [zone_for(a, h) for a, h in zip(sample.Age, sample.Heart_Rate_BPM)]
@@ -86,7 +85,7 @@ for _, p in sample.iterrows():
 #    open with the same picture).
 #
 #    A normal force layout (spring_layout / ForceAtlas2) compares every node
-#    with every other node, which is far too slow for 25,000 players. But in
+#    with every other node, which is far too slow for 10,000 players. But in
 #    this network every player has exactly two links: one drink node and one
 #    zone node. So all players with the same (drinks, zone) combination are
 #    connected in exactly the same way, and a force layout would just pile
@@ -132,9 +131,22 @@ for (d, z), members in sample.groupby(["Energy_Drinks", "Zone"]):
             "x": cx + r * math.cos(a) + rng.uniform(-4, 4),
             "y": cy + r * math.sin(a) + rng.uniform(-4, 4), "z": 0.0}
 
+# 4. Polish with a real force layout. Starting from the rough picture above,
+#    40 rounds of networkx's spring layout let the players push each other
+#    apart and get pulled towards their two big nodes, which turns each round
+#    cloud into the stretched "fan" shapes typical of Gephi pictures.
+#    (Takes about two minutes for 10,000 players.)
+start = {n: (d["viz"]["position"]["x"] / 1000, d["viz"]["position"]["y"] / 1000)
+         for n, d in G.nodes(data=True)}
+pos = nx.spring_layout(G, pos=start, iterations=40, k=0.03, seed=42)
+xs = [x for x, _ in pos.values()]; ys = [y for _, y in pos.values()]
+for n, (x, y) in pos.items():
+    G.nodes[n]["viz"]["position"] = {"x": scale(x, min(xs), max(xs)),
+                                     "y": scale(y, min(ys), max(ys)), "z": 0.0}
+
 nx.write_gexf(G, "networks/heart_rate_energy_drinks.gexf")
 
-# 4. Print the numbers behind the picture (useful for the slides).
+# 5. Print the numbers behind the picture (useful for the slides).
 tab = pd.crosstab(sample.Energy_Drinks, sample.Zone, normalize="index")[ZONES]
 print("Share of players in each heart rate zone, per energy drink level (sample):")
 print((tab * 100).round(1).to_string())
