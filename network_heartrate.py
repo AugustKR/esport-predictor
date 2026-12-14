@@ -30,7 +30,9 @@ import pandas as pd
 import networkx as nx
 
 random.seed(42)
-SAMPLE_PER_DRINK_LEVEL = 300   # same number of players from each drink level
+SAMPLE_PER_DRINK_LEVEL = 5000  # same number of players from each drink level
+                               # (5 levels x 5,000 = 25,000 players; the 4-drink
+                               # group only has 5,018 players, so this is the max)
 
 df = pd.read_csv("data/esports_gaming_biometrics_250k.csv")
 model = json.load(open("model.json"))
@@ -54,7 +56,7 @@ def zone_for(age, hr):
     return "High Intensity Zone"
 
 
-# 1. Stratified sample: 300 players from each energy drink level (0-4).
+# 1. Stratified sample: 5,000 players from each energy drink level (0-4).
 #    Without this, the 4-drink group (only 2% of players) would be almost invisible.
 sample = df.groupby("Energy_Drinks").sample(SAMPLE_PER_DRINK_LEVEL, random_state=42).copy()
 sample["Zone"] = [zone_for(a, h) for a, h in zip(sample.Age, sample.Heart_Rate_BPM)]
@@ -76,21 +78,59 @@ for _, p in sample.iterrows():
     G.add_node(p.Player_ID, label=p.Player_ID, node_type="Player",
                age=int(p.Age), genre=p.Game_Genre, heart_rate=int(p.Heart_Rate_BPM),
                energy_drinks=int(p.Energy_Drinks), zone=p.Zone,
-               viz={"color": {"r": r, "g": g, "b": b, "a": 0.85}, "size": 4})
+               viz={"color": {"r": r, "g": g, "b": b, "a": 0.85}, "size": 2})
     G.add_edge(p.Player_ID, f"drinks_{int(p.Energy_Drinks)}")
     G.add_edge(p.Player_ID, f"zone_{p.Zone}")
 
-# 3. Layout (so the file opens with a sensible picture; you can still
-#    re-run ForceAtlas2 in Gephi). Positions are saved inside the .gexf.
-pos = nx.spring_layout(G, k=0.08, iterations=200, seed=42)
-# Stretch both axes to the same range (-1000..1000) so the picture fills a
-# square-ish screen instead of coming out tall and narrow.
-xs = [x for x, _ in pos.values()]; ys = [y for _, y in pos.values()]
+# 3. Layout (positions are saved in the .gexf, so Gephi and the website
+#    open with the same picture).
+#
+#    A normal force layout (spring_layout / ForceAtlas2) compares every node
+#    with every other node, which is far too slow for 25,000 players. But in
+#    this network every player has exactly two links: one drink node and one
+#    zone node. So all players with the same (drinks, zone) combination are
+#    connected in exactly the same way, and a force layout would just pile
+#    them up in one blob anyway. We therefore:
+#      a) lay out a SMALL graph: the 10 big nodes plus one "group" node per
+#         (drinks, zone) combination, linked with a weight = number of players;
+#      b) spread each group's players in a round cloud around its group node,
+#         with a bigger cloud for bigger groups.
+import math
+groups = sample.groupby(["Energy_Drinks", "Zone"]).size()
+small = nx.Graph()
+for (d, z), count in groups.items():
+    gnode = f"group_{d}_{z}"
+    w = count / len(sample) * 25          # bigger group = stronger pull
+    small.add_edge(gnode, f"drinks_{d}", weight=w)
+    small.add_edge(gnode, f"zone_{z}", weight=w)
+small_pos = nx.spring_layout(small, k=0.35, iterations=1000, seed=42, weight="weight")
+
+# Stretch both axes to -1000..1000 so the picture fills the screen.
+xs = [x for x, _ in small_pos.values()]; ys = [y for _, y in small_pos.values()]
 def scale(v, lo, hi):
     return (v - lo) / (hi - lo) * 2000 - 1000
-for n, (x, y) in pos.items():
-    G.nodes[n]["viz"]["position"] = {"x": scale(x, min(xs), max(xs)),
-                                     "y": scale(y, min(ys), max(ys)), "z": 0.0}
+small_pos = {n: (scale(x, min(xs), max(xs)), scale(y, min(ys), max(ys)))
+             for n, (x, y) in small_pos.items()}
+
+for n in G.nodes:
+    if n.startswith("drinks_") or n.startswith("zone_"):
+        x, y = small_pos[n]
+        G.nodes[n]["viz"]["position"] = {"x": x, "y": y, "z": 0.0}
+
+MAX_RADIUS = 170                      # cloud radius of the biggest group
+biggest = groups.max()
+GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))
+rng = random.Random(42)
+for (d, z), members in sample.groupby(["Energy_Drinks", "Zone"]):
+    cx, cy = small_pos[f"group_{d}_{z}"]
+    radius = MAX_RADIUS * math.sqrt(len(members) / biggest)  # area grows with player count
+    for i, pid in enumerate(members.Player_ID):
+        # "Sunflower" pattern: fills a circle evenly; small jitter so it looks natural.
+        r = radius * math.sqrt((i + 0.5) / len(members))
+        a = i * GOLDEN_ANGLE
+        G.nodes[pid]["viz"]["position"] = {
+            "x": cx + r * math.cos(a) + rng.uniform(-4, 4),
+            "y": cy + r * math.sin(a) + rng.uniform(-4, 4), "z": 0.0}
 
 nx.write_gexf(G, "networks/heart_rate_energy_drinks.gexf")
 

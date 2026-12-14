@@ -603,6 +603,7 @@
     <div class="panel" style="margin-bottom: 20px;">
       <div class="net-switch">
         <button class="active" data-net="heart">Heart rate × Energy drinks</button>
+        <button data-net="genreApm">Genre × APM</button>
         <button data-net="genre">Genre × Energy drinks</button>
       </div>
       <p id="netDescription" style="color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin: 0 0 14px;"></p>
@@ -886,7 +887,11 @@ loadModelInfo().then(() => { updatePersonalZone(); updatePopulation(); loadKeyFi
 const NETWORKS = {
   heart: {
     file: 'networks/heart_rate_energy_drinks.gexf',
-    description: '1,500 sampled players (300 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone compared to players their own age. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
+    description: '25,000 sampled players (5,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone compared to players their own age. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
+  },
+  genreApm: {
+    file: 'networks/genre_apm.gexf',
+    description: '25,000 sampled players (6,250 per genre). Each small dot is a player, coloured by their APM level (Actions Per Minute, split into five equal-sized groups of all 250,000 players: yellow = very low, purple = very high). Each player is linked to the genre they play (grey nodes) and to their APM level. Genre is the strongest pattern in the whole dataset: Battle Royale sits next to "Very low APM" and Fighting next to "Very high APM". Click a genre to see how its players spread over the APM levels.',
   },
   genre: {
     file: 'networks/genre_energy_drinks.gexf',
@@ -958,7 +963,8 @@ function parseGexf(text) {
   // Screen radius: smallest node in the file gets 2px, biggest gets 14px.
   const sizes = nodes.map(n => n.size);
   const sMin = Math.min(...sizes), sMax = Math.max(...sizes);
-  nodes.forEach(n => { n.r = 2 + 12 * (n.size - sMin) / ((sMax - sMin) || 1); });
+  const rMin = nodes.length > 5000 ? 1.4 : 2;  // smaller dots for big networks
+  nodes.forEach(n => { n.r = rMin + (14 - rMin) * (n.size - sMin) / ((sMax - sMin) || 1); });
   // "Hubs" = the big nodes (drink levels, zones, genres...). Their labels are always shown.
   nodes.forEach(n => { n.hub = n.r >= 8; });
   return { nodes, edges };
@@ -995,23 +1001,47 @@ function netDraw() {
   const sel = net.selected;
   const isLit = n => !sel || n === sel || sel.neighbors.has(n);
 
-  // 1. Edges (faint lines), brighter for the selected node.
+  // 1. Edges (faint lines). All of them go into ONE path and are drawn with
+  //    one stroke, which keeps it fast even with 50,000 edges.
+  netCtx.lineWidth = 0.6;
+  netCtx.strokeStyle = sel ? 'rgba(232,237,244,0.30)' : 'rgba(200,210,230,0.06)';
+  netCtx.beginPath();
   for (const e of net.graph.edges) {
-    const on = sel && (e.s === sel || e.t === sel);
-    if (sel && !on) continue;
+    if (sel && e.s !== sel && e.t !== sel) continue;
     const [x1, y1] = toScreen(e.s), [x2, y2] = toScreen(e.t);
-    netCtx.strokeStyle = on ? 'rgba(232,237,244,0.30)' : 'rgba(200,210,230,0.05)';
-    netCtx.lineWidth = 0.6;
-    netCtx.beginPath(); netCtx.moveTo(x1, y1); netCtx.lineTo(x2, y2); netCtx.stroke();
+    netCtx.moveTo(x1, y1); netCtx.lineTo(x2, y2);
   }
-  // 2. Nodes: small ones first, hubs on top.
-  const order = [...net.graph.nodes].sort((a, b) => a.r - b.r);
+  netCtx.stroke();
+
+  // 2. Nodes: small ones first (grouped by colour, one fill per colour, again
+  //    for speed), then the big hub nodes on top.
+  const order = net.order;
+  const batches = new Map();
   for (const n of order) {
+    if (n.hub) continue;
+    const key = n.color + (isLit(n) ? '|1' : '|0');
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(n);
+  }
+  for (const [key, list] of batches) {
+    const [color, lit] = key.split('|');
+    netCtx.globalAlpha = lit === '1' ? 1 : 0.12;
+    netCtx.fillStyle = color;
+    netCtx.beginPath();
+    for (const n of list) {
+      const [x, y] = toScreen(n);
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;  // off screen
+      netCtx.moveTo(x + n.r, y); netCtx.arc(x, y, n.r, 0, 2 * Math.PI);
+    }
+    netCtx.fill();
+  }
+  for (const n of order) {
+    if (!n.hub) continue;
     const [x, y] = toScreen(n);
     netCtx.globalAlpha = isLit(n) ? 1 : 0.12;
     netCtx.fillStyle = n.color;
     netCtx.beginPath(); netCtx.arc(x, y, n.r, 0, 2 * Math.PI); netCtx.fill();
-    if (n.hub) { netCtx.strokeStyle = '#e8edf4'; netCtx.lineWidth = 2; netCtx.stroke(); }
+    netCtx.strokeStyle = '#e8edf4'; netCtx.lineWidth = 2; netCtx.stroke();
   }
   netCtx.globalAlpha = 1;
   // 3. Labels for hubs (and whatever is hovered / selected).
@@ -1092,6 +1122,7 @@ async function netLoad(key) {
     const res = await fetch(cfg.file);
     if (!res.ok) throw new Error('missing');
     net.graph = parseGexf(await res.text());
+    net.order = [...net.graph.nodes].sort((a, b) => a.r - b.r);
     empty.style.display = 'none';
   } catch (err) {
     empty.innerHTML = `<div>This network hasn't been added yet.<br>
