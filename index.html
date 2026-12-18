@@ -485,13 +485,13 @@
         </div>
 
         <div class="disclaimer">
-          <b>What this model knows about you</b>: age, number of energy drinks, and game genre.
+          <b>After plotting:</b> <b>What this model knows about you</b>: age, number of energy drinks, and game genre.
           <b>What it doesn't know</b>: your personal caffeine tolerance, actual resting heart rate, medication,
-          anxiety, hydration, sleep, or prior habits. (Sleep was tested and dropped here: it has effectively
-          zero relationship with heart rate in this dataset, correlation &minus;0.0004, so including a sleep
-          slider would have been misleading. Sleep does matter a lot for reaction time, see the Population
-          Explorer tab.) The zone shown compares your <i>estimated</i> heart rate to real players your age in
-          this dataset, it is not a medical reading of you specifically.
+          anxiety, hydration, sleep, or prior habits. The zone shown compares your <i>estimated</i> heart rate
+          to real players your age in this dataset, it is not a medical reading of you specifically.
+          <br><br>(Sleep was tested and dropped here: it has effectively zero relationship with heart rate in
+          this dataset, correlation &minus;0.0004, so including a sleep slider would have been misleading.
+          Sleep does matter a lot for reaction time, see the Population Explorer tab.)
         </div>
       </div>
     </div>
@@ -547,9 +547,14 @@
     </div>
 
     <footer>
-      This tab shows the <b>average</b> relationship across all 250,000 players in the dataset (exploratory view).
-      APM model test R&sup2; = 0.68, explaining most of the variance. Reaction Time test R&sup2; = 0.25, lower, so
-      its prediction is shown with a wider uncertainty range. Win/Loss was not modeled here: a combined logistic
+      This tab shows the <b>average linear relationship</b> between your inputs (age, sleep, energy drinks and
+      game genre) and two performance measures, <b>APM</b> and <b>reaction time</b>, across all 250,000 players
+      in the dataset (exploratory view). It is a linear regression: each input adds or subtracts a fixed amount,
+      for example about +10 APM per energy drink and about 5 ms faster reactions per extra hour of sleep.
+      APM model test R&sup2; = 0.68, explaining most of the variance. Reaction time is harder to predict:
+      our inputs only explain about a quarter of why players react faster or slower (R&sup2; = 0.25), so the
+      range shown under that number is wider. Treat it as a rough estimate, not an exact value.
+      Win/Loss was not modeled here: a combined logistic
       regression on these same inputs achieved an AUC of ~0.53 (0.50 = random chance), i.e. no meaningful signal,
       consistent with matchmaking systems pushing win rates toward 50%.
     </footer>
@@ -562,17 +567,18 @@
         <div class="finding-card">
           <div class="finding-title">Sleep → Reaction Time</div>
           <div class="finding-stat" id="corrSleepReaction">--</div>
-          <div class="finding-desc">The strongest relationship in the dataset. Less sleep means
-            measurably slower reactions. This is why Sleep_Hours stayed in the Population
+          <div class="finding-desc">A clear relationship: less sleep means
+            measurably slower reactions (about 5 ms per hour of sleep lost). This is why Sleep_Hours stayed in the Population
             Explorer's reaction-time model, but was dropped from the Personal Zone's heart-rate
             model (see below).</div>
         </div>
         <div class="finding-card">
           <div class="finding-title">Energy Drinks → Heart Rate</div>
           <div class="finding-stat" id="corrEnergyHeart" style="color: var(--accent2);">--</div>
-          <div class="finding-desc">The clearest input for the Personal Zone tab: each extra
+          <div class="finding-desc">The strongest link between two measured numbers in the
+            dataset, and the clearest input for the Personal Zone tab: each extra
             energy drink measurably raises predicted heart rate (+4.4 bpm per drink in the fitted
-            model), which is why the Challenge/Risk Zone math is built around it.</div>
+            model, on average), which is why the Challenge/Risk Zone math is built around it.</div>
         </div>
         <div class="finding-card">
           <div class="finding-title">Energy Drinks → APM</div>
@@ -586,7 +592,7 @@
           <div class="finding-stat" id="corrSleepHeart" style="color: var(--muted);">--</div>
           <div class="finding-desc">Essentially zero. We tested this directly before building the
             Personal Zone tab and deliberately left Sleep_Hours out of the heart-rate model as a
-            result (see the disclaimer on the Personal Zone tab, and analysis.py's comments).</div>
+            result (see the disclaimer on the Personal Zone tab).</div>
         </div>
       </div>
     </div>
@@ -596,18 +602,20 @@
          the data, so we show it without letting it take over. -->
     <div class="side-note">
       <div class="side-note-tag"><span class="i">i</span>Side note</div>
-      <div class="finding-title">Genre → APM: the strongest pattern in the dataset</div>
+      <div class="finding-title">Genre → APM: the strongest pattern overall</div>
       <p>Not part of our caffeine story, but hard to ignore: the genre you play decides how
         fast you play (APM, actions per minute) far more than caffeine, sleep or age do.
-        Each bar shows how a genre's players spread over five equal-sized APM groups
-        (each group holds 20% of all 250,000 players).</p>
+        Genre alone explains about two-thirds of the differences in APM between players.
+        (Genre is a category, not a number, so it can't be given a correlation like the cards
+        above; that's why it is measured this way instead.) Each bar shows how a genre's players
+        spread over five equal-sized APM groups (each group holds 20% of all 250,000 players).</p>
       <div id="genreApmBars"></div>
       <div class="apm-legend" id="genreApmLegend"></div>
       <button class="side-note-link" id="genreApmLink">See it as a network →</button>
     </div>
 
     <div class="panel" style="margin-bottom: 20px;">
-      <div class="finding-title" style="margin-bottom: 10px;">The most interesting finding: Win/Loss is nearly unpredictable</div>
+      <div class="finding-title" style="margin-bottom: 10px;">An interesting finding: Win/Loss is nearly unpredictable</div>
       <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.6;">
         None of Age, Sleep, or Energy Drinks meaningfully predicts whether a match is won or lost.
         Every correlation below is close enough to zero to be noise:
@@ -633,9 +641,9 @@
     <div class="panel">
       <p style="color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin: 0;">
         All figures on this tab are computed directly in <code>analysis.py</code> from the same
-        250,000-row dataset the rest of the site uses (not hand-typed), so re-running
+        250,000-row dataset the rest of the site uses, so re-running
         <code>python3 analysis.py</code> will reproduce every number above. The dataset is
-        synthetic, confirmed with the course lecturer, so these are patterns in this dataset, not
+        synthetic, so these are patterns in this dataset, not
         claims about real human physiology.
       </p>
     </div>
@@ -960,7 +968,7 @@ document.getElementById('genreApmLink').addEventListener('click', () => {
 const NETWORKS = {
   heart: {
     file: 'networks/heart_rate_energy_drinks.gexf',
-    description: '10,000 sampled players (2,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone compared to players their own age. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
+    description: '10,000 sampled players (2,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
   },
   genreApm: {
     file: 'networks/genre_apm.gexf',
@@ -1159,7 +1167,7 @@ function netInfo() {
   if (!net.graph) { box.innerHTML = ''; return; }
   if (!sel) {
     box.innerHTML = `<h4>Click a big node</h4>
-      <p>${net.graph.nodes.length.toLocaleString()} nodes and ${net.graph.edges.length.toLocaleString()} edges.
+      <p>${net.graph.nodes.filter(n => n.attrs.node_type === 'Player').length.toLocaleString()} players and ${net.graph.nodes.filter(n => n.hub).length} group nodes, ${net.graph.edges.length.toLocaleString()} edges.
       Click one of the large labelled nodes to highlight its connections and see where they lead.</p>`;
     return;
   }
