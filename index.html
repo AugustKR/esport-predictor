@@ -469,7 +469,7 @@
               <div class="zone-marker" id="zoneMarker" style="left: 0%;"></div>
             </div>
             <div class="zone-legend">
-              <span>Resting</span><span>Normal</span><span>Elevated</span><span>Challenge</span><span>Risk</span>
+              <span>Below avg.</span><span>Normal</span><span>Elevated</span><span>Challenge</span><span>High Intensity</span>
             </div>
           </div>
 
@@ -491,7 +491,7 @@
           to real players your age in this dataset, it is not a medical reading of you specifically.
           <br><br>(Sleep was tested and dropped here: it has effectively zero relationship with heart rate in
           this dataset, correlation &minus;0.0004, so including a sleep slider would have been misleading.
-          Sleep does matter a lot for reaction time, see the Population Explorer tab.)
+          Sleep does clearly matter for reaction time, see the Population Explorer tab.)
         </div>
       </div>
     </div>
@@ -551,7 +551,7 @@
       game genre) and two performance measures, <b>APM</b> and <b>reaction time</b>, across all 250,000 players
       in the dataset (exploratory view). It is a linear regression: each input adds or subtracts a fixed amount,
       for example about +10 APM per energy drink and about 5 ms faster reactions per extra hour of sleep.
-      APM model test R&sup2; = 0.68, explaining most of the variance. Reaction time is harder to predict:
+      APM is easier to predict: our inputs explain about two-thirds of the differences between players (R&sup2; = 0.68). Reaction time is harder to predict:
       our inputs only explain about a quarter of why players react faster or slower (R&sup2; = 0.25), so the
       range shown under that number is wider. Treat it as a rough estimate, not an exact value.
       Win/Loss was not modeled here: a combined logistic
@@ -578,7 +578,7 @@
           <div class="finding-desc">The strongest link between two measured numbers in the
             dataset, and the clearest input for the Personal Zone tab: each extra
             energy drink measurably raises predicted heart rate (+4.4 bpm per drink in the fitted
-            model, on average), which is why the Challenge/Risk Zone math is built around it.</div>
+            model, on average), which is why the Challenge and High Intensity Zones are built around it.</div>
         </div>
         <div class="finding-card">
           <div class="finding-title">Energy Drinks → APM</div>
@@ -670,7 +670,8 @@
     </div>
     <div class="panel">
       <p style="color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin: 0;">
-        The networks are built in Python (<code>network_heartrate.py</code>) or Gephi and saved as
+        The networks are built in Python (<code>network_heartrate.py</code>, <code>network_genre_apm.py</code> and
+        <code>network_genre_energy.py</code>) and saved as
         <code>.gexf</code> files in the <code>networks/</code> folder. This page reads those files
         directly and draws them with the positions and colours stored in the file, so what you see
         here is the same layout as in Gephi.
@@ -968,7 +969,7 @@ document.getElementById('genreApmLink').addEventListener('click', () => {
 const NETWORKS = {
   heart: {
     file: 'networks/heart_rate_energy_drinks.gexf',
-    description: '10,000 sampled players (2,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 drinks" lands next to "Below Average" and "4 drinks" next to "High Intensity Zone".',
+    description: '10,000 sampled players (2,000 per energy-drink level). Each small dot is a player, coloured by their heart-rate zone. Each player is linked to two big nodes: how many energy drinks they had (purple nodes, darker = more drinks) and which heart-rate zone they ended up in. Because linked nodes pull together, "0 energy drinks" lands next to "Below Average" and "4 energy drinks" next to "High Intensity Zone".',
   },
   genreApm: {
     file: 'networks/genre_apm.gexf',
